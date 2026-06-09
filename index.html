@@ -1,67 +1,162 @@
 <!DOCTYPE html>
-<html>
+<html lang="ht">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EroWallet Offline Demo</title>
+
 <style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
 body{
-font-family:Arial;
-background:#0d1117;
+background:#0f172a;
 color:white;
-text-align:center;
 padding:20px;
 }
-.box{
-background:#161b22;
+
+.card{
+background:#1e293b;
 padding:20px;
 border-radius:15px;
-max-width:400px;
+max-width:500px;
 margin:auto;
+box-shadow:0 0 15px rgba(0,0,0,.4);
 }
-input,button{
+
+h1,h2{
+text-align:center;
+margin-bottom:15px;
+}
+
+input{
 width:100%;
 padding:12px;
-margin:5px 0;
+margin:8px 0;
 border:none;
 border-radius:10px;
+font-size:16px;
 }
+
 button{
-background:#00c853;
+width:100%;
+padding:12px;
+margin-top:10px;
+border:none;
+border-radius:10px;
+background:#22c55e;
 color:white;
+font-size:16px;
 font-weight:bold;
+cursor:pointer;
 }
+
+button:hover{
+opacity:.9;
+}
+
 .balance{
-font-size:30px;
-margin:20px;
+text-align:center;
+font-size:35px;
+font-weight:bold;
+margin:20px 0;
+color:#4ade80;
+}
+
+.menu{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:10px;
+margin-top:10px;
+}
+
+.history{
+margin-top:20px;
+background:#0f172a;
+padding:10px;
+border-radius:10px;
+max-height:250px;
+overflow:auto;
+}
+
+.tx{
+background:#334155;
+padding:10px;
+margin:5px 0;
+border-radius:10px;
+}
+
+.hidden{
+display:none;
+}
+
+.status{
+text-align:center;
+margin-top:10px;
+color:#facc15;
 }
 </style>
 </head>
 <body>
 
-<div class="box">
+<div class="card">
 
-<h2>EroWallet Offline</h2>
+<div id="loginPage">
 
-<div id="login">
+<h1>EroWallet</h1>
 
-<input id="phone" placeholder="Nimewo telefòn">
+<input id="phone" placeholder="Antre nimewo telefòn">
+
 <button onclick="login()">Konekte</button>
 
 </div>
 
-<div id="wallet" style="display:none">
+<div id="walletPage" class="hidden">
 
-<h3 id="user"></h3>
+<h2 id="userPhone"></h2>
 
 <div class="balance">
-HTG <span id="bal">0</span>
+HTG <span id="balance">0</span>
 </div>
 
-<input id="receiver" placeholder="Nimewo moun nan">
+<div class="menu">
+
+<button onclick="showSend()">
+Voye Lajan
+</button>
+
+<button onclick="simulateSearch()">
+Chèche Itilizatè
+</button>
+
+</div>
+
+<div id="sendBox" class="hidden">
+
+<input id="receiver" placeholder="Nimewo reseptè">
 
 <input id="amount" type="number" placeholder="Montan">
 
-<button onclick="sendMoney()">Voye</button>
+<button onclick="sendMoney()">
+Voye
+</button>
+
+</div>
+
+<div class="status" id="status">
+Pa gen koneksyon
+</div>
+
+<div class="history" id="history">
+</div>
+
+<button onclick="logout()">
+Dekonekte
+</button>
 
 </div>
 
@@ -69,68 +164,166 @@ HTG <span id="bal">0</span>
 
 <script>
 
+let currentUser="";
+
 function login(){
 
-let phone=document.getElementById("phone").value;
+let phone=document.getElementById("phone").value.trim();
 
-if(phone=="") return;
+if(phone==""){
+alert("Antre nimewo telefòn");
+return;
+}
 
-let wallet=JSON.parse(localStorage.getItem(phone));
+currentUser=phone;
+
+let wallet=
+JSON.parse(localStorage.getItem(phone));
 
 if(!wallet){
 
 wallet={
 phone:phone,
-balance:1000
+balance:1000,
+history:[]
 };
 
-localStorage.setItem(phone,JSON.stringify(wallet));
+localStorage.setItem(
+phone,
+JSON.stringify(wallet)
+);
+
 }
 
-document.getElementById("login").style.display="none";
-document.getElementById("wallet").style.display="block";
+document.getElementById("loginPage").classList.add("hidden");
 
-document.getElementById("user").innerHTML=phone;
-document.getElementById("bal").innerHTML=wallet.balance;
+document.getElementById("walletPage").classList.remove("hidden");
 
-localStorage.setItem("currentUser",phone);
+loadWallet();
+}
+
+function loadWallet(){
+
+let wallet=
+JSON.parse(localStorage.getItem(currentUser));
+
+document.getElementById("userPhone").innerText=
+wallet.phone;
+
+document.getElementById("balance").innerText=
+wallet.balance;
+
+let html="";
+
+wallet.history.reverse().forEach(tx=>{
+
+html+=`
+<div class="tx">
+${tx}
+</div>
+`;
+
+});
+
+document.getElementById("history").innerHTML=
+html;
+}
+
+function showSend(){
+
+document.getElementById("sendBox")
+.classList.toggle("hidden");
+
+}
+
+function simulateSearch(){
+
+document.getElementById("status").innerHTML=
+"Bluetooth ap chèche...";
+
+setTimeout(()=>{
+
+document.getElementById("status").innerHTML=
+"✔ Itilizatè jwenn (Demo)";
+
+},2000);
+
 }
 
 function sendMoney(){
 
-let sender=localStorage.getItem("currentUser");
+let receiver=
+document.getElementById("receiver").value.trim();
 
-let receiver=document.getElementById("receiver").value;
+let amount=
+parseInt(
+document.getElementById("amount").value
+);
 
-let amount=parseInt(document.getElementById("amount").value);
+if(receiver==""){
+alert("Antre reseptè");
+return;
+}
 
-let s=JSON.parse(localStorage.getItem(sender));
+if(!amount || amount<=0){
+alert("Montan pa valid");
+return;
+}
 
-if(s.balance<amount){
+let senderWallet=
+JSON.parse(localStorage.getItem(currentUser));
+
+if(senderWallet.balance<amount){
 
 alert("Balans pa sifi");
 return;
 }
 
-let r=JSON.parse(localStorage.getItem(receiver));
+let receiverWallet=
+JSON.parse(localStorage.getItem(receiver));
 
-if(!r){
+if(!receiverWallet){
 
-r={
+receiverWallet={
 phone:receiver,
-balance:0
+balance:0,
+history:[]
 };
+
 }
 
-s.balance-=amount;
-r.balance+=amount;
+senderWallet.balance-=amount;
+receiverWallet.balance+=amount;
 
-localStorage.setItem(sender,JSON.stringify(s));
-localStorage.setItem(receiver,JSON.stringify(r));
+let date=new Date().toLocaleString();
 
-document.getElementById("bal").innerHTML=s.balance;
+senderWallet.history.push(
+`⬆ Voye HTG ${amount} bay ${receiver} (${date})`
+);
 
-alert("Transfè reyisi");
+receiverWallet.history.push(
+`⬇ Resevwa HTG ${amount} soti ${currentUser} (${date})`
+);
+
+localStorage.setItem(
+currentUser,
+JSON.stringify(senderWallet)
+);
+
+localStorage.setItem(
+receiver,
+JSON.stringify(receiverWallet)
+);
+
+alert("Tranzaksyon reyisi");
+
+loadWallet();
+}
+
+function logout(){
+
+location.reload();
+
 }
 
 </script>
